@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Martín (Iñaki) Ogueta — Works</title>
+<meta name="description" content="Diseñador gráfico. Identidad de marca y diseño editorial para proyectos culturales, multimedia y comerciales.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  /* ====== Medidas y colores: cámbialos aquí ======
+     (el segundo valor de cada var() es el que vale si no lo cambiaste en el modo edición) */
+  :root {
+    --bg: #eeeeee;          /* fondo */
+    --ink: #111111;         /* texto */
+    --hi: #f2c200;          /* amarillo del hover */
+    --vacio: #ddd5c4;       /* portadas de proyectos sin imágenes */
+    --margen: var(--u-margen, 25px);              /* margen de la página */
+    --arriba: var(--u-arriba, 45px);              /* margen superior */
+    --col-izq: var(--u-col-izq, 39%);             /* ancho de la columna fija de la izquierda */
+    --columnas: var(--u-columnas, 3);             /* columnas de la grilla de proyectos */
+    --gap-portadas: var(--u-gap-portadas, 18px);  /* separación entre portadas */
+    --gap-fotos: var(--u-gap-fotos, 30px);        /* separación entre fotos desplegadas */
+    --alto-fotos: var(--u-alto-fotos, 280px);     /* alto de cada fila de fotos desplegadas */
+    --tam-titulo: var(--u-tam-titulo, 21px);      /* tamaño del nombre y los títulos */
+    --tam-texto: var(--u-tam-texto, 17px);        /* tamaño del texto */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+    font-weight: 400; font-size: var(--tam-texto); line-height: 1.2;
+  }
+  a, button { color: inherit; font: inherit; text-decoration: none; background: none; border: 0; cursor: pointer; text-align: left; }
+  a:hover, button:hover, .activo, .activo .titulo { color: var(--hi); }
+  .serif { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; }
+
+  /* ====== Columna fija izquierda ====== */
+  .lateral {
+    position: fixed; top: 0; left: 0; bottom: 0; width: var(--col-izq);
+    padding: var(--arriba) var(--margen) var(--margen);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .lateral h1 { font-size: var(--tam-titulo); font-weight: 600; line-height: 1.15; }
+  .lugar { font-style: italic; font-size: var(--tam-texto); margin-top: 5px; }
+  .bio { font-weight: 500; max-width: 270px; margin-top: 14px; line-height: 1.18; }
+  nav { display: flex; flex-direction: column; font-size: var(--tam-texto); font-weight: 500; line-height: 1.18; align-items: flex-start; }
+  /* textos movidos en el modo edición (solo en pantallas anchas) */
+  @media (min-width: 641px) { [data-texto] { translate: var(--dx, 0px) var(--dy, 0px); } }
+
+  /* ====== Grilla de proyectos ====== */
+  main { margin-left: var(--col-izq); padding: var(--arriba) var(--margen) 80px 0; }
+  .grilla { display: grid; grid-template-columns: repeat(var(--columnas), minmax(0, 1fr)); gap: var(--gap-portadas); }
+  .proyecto { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .grilla.titulos-abajo .proyecto { flex-direction: column-reverse; justify-content: flex-end; }
+  .proyecto .titulo { font-size: var(--tam-titulo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proyecto .tapa { width: 100%; aspect-ratio: 3 / 4; overflow: hidden; background: var(--vacio); }
+  .proyecto .tapa img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .2s; }
+  .proyecto:hover .tapa img { opacity: .9; }
+  .proyecto[hidden] { display: none; }
+
+  /* ====== Fotos desplegadas (aparecen bajo la fila del proyecto) ====== */
+  .galeria { grid-column: 1 / -1; padding: 12px 0 24px; scroll-margin-top: var(--arriba); }
+  .ficha { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 14px; font-size: var(--tam-titulo); }
+  .ficha .cerrar { margin-left: auto; font-size: var(--tam-texto); }
+  .descripcion { font-size: 20px; max-width: 560px; margin-bottom: 20px; }
+  /* fotos en filas parejas: cada fila llena el ancho y sus fotos comparten el mismo alto */
+  .fotos { display: flex; flex-wrap: wrap; gap: var(--gap-fotos); align-items: flex-start; }
+  .fotos::after { content: ''; flex: 1e4 1 0; }   /* la última fila no se estira */
+  .fotos figure { position: relative; max-width: 100%; min-width: 0; }
+  .fotos figure[style] img, .fotos figure[style] video { width: 100%; height: auto; }
+  .fotos img, .fotos video { height: var(--alto-fotos); width: auto; max-width: 100%; object-fit: contain; display: block; }
+  /* tamaños de cada foto: chica, mediana (normal), grande, ancho completo */
+  .fotos .chica img, .fotos .chica video { height: calc(var(--alto-fotos) * .6); }
+  .fotos .grande img, .fotos .grande video { height: calc(var(--alto-fotos) * 1.5); }
+  .fotos .completo { flex-basis: 100%; }
+  .fotos .completo img, .fotos .completo video { width: 100%; height: auto; }
+  .vacio { width: 141px; height: 141px; background: var(--vacio); }
+  .nota { font-size: 20px; margin-top: 16px; }
+  .sobre { font-size: 21px; line-height: 1.3; max-width: 560px; }
+  .sobre p + p { margin-top: 14px; }
+  .cedula { display: grid; grid-template-columns: 130px 1fr; gap: 14px 20px; margin-top: 30px; font-size: var(--tam-texto, 17px); line-height: 1.3; }
+  .cedula dt { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-size: 19px; }
+  .cedula dd div + div { margin-top: 4px; }
+  @media (max-width: 640px) { .cedula { grid-template-columns: 1fr; gap: 4px; } .cedula dd { margin-bottom: 12px; } }
+
+  @media (max-width: 900px) {
+    :root { --columnas: 2; }
+  }
+  @media (max-width: 640px) {
+    :root { --columnas: 1; --alto-fotos: auto; }
+    .lateral { position: static; width: auto; gap: 28px; padding-top: 28px; }
+    main { margin-left: 0; padding: 28px var(--margen) 60px; }
+    .fotos img, .fotos video, .fotos .chica img, .fotos .grande img { width: 100%; height: auto; }
+    .fotos figure[style] { flex: 1 1 100% !important; }
+  }
+
+  /* ====== Modo edición (solo con: python3 herramientas/editor.py) ====== */
+  .ed { position: fixed; right: var(--margen); bottom: var(--margen); z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 14px; }
+  .ed[hidden], .ed [hidden] { display: none !important; }
+  .ed button { border: 1px solid var(--ink); background: var(--bg); padding: 5px 10px; }
+  .ed button:hover { color: var(--ink); background: var(--hi); }
+  .ed .hl { background: var(--hi); border-color: var(--hi); }
+  .ed-panel { width: 300px; max-height: calc(100vh - 110px); overflow: auto; background: var(--bg); border: 1px solid var(--ink); padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .ed-fila { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .ed-estado { font-family: "Instrument Serif", Georgia, serif; font-size: 17px; }
+  .ed-ayuda { opacity: .65; line-height: 1.3; }
+  .ed fieldset { border: 0; border-top: 1px solid var(--ink); padding-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+  .ed legend { font-weight: 600; float: left; width: 100%; margin-bottom: 4px; }
+  .ed label { display: grid; grid-template-columns: 1fr 100px 44px; gap: 8px; align-items: center; }
+  .ed output { text-align: right; opacity: .65; }
+  .ed input[type=range] { width: 100%; accent-color: var(--ink); }
+  .ed select { font: inherit; background: var(--bg); border: 1px solid var(--ink); }
+  .ed-botones { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  body.editando [data-texto] { outline: 1px dashed var(--ink); outline-offset: 4px; cursor: move; user-select: none; touch-action: none; }
+  body.editando [data-texto]:hover { outline-color: var(--hi); }
+  body.editando .proyecto { cursor: grab; }
+  body.editando .fotos figure { cursor: grab; }
+  .fotos figure.apagada img, .fotos figure.apagada video { opacity: .25; filter: grayscale(1); }
+  .herr { position: absolute; top: 6px; left: 6px; display: flex; gap: 3px; font-size: 12px; }
+  .herr button { background: var(--bg); color: var(--ink); border: 1px solid var(--ink); padding: 2px 6px; line-height: 1.2; }
+  .herr button.on { background: var(--hi); border-color: var(--hi); }
+  .herr button:hover { background: var(--ink); color: var(--bg); }
+  .arrastrando { opacity: .3; }
+  body.editando img, body.editando video { -webkit-user-drag: none; user-select: none; }
+  body.moviendo, body.moviendo * { cursor: grabbing !important; user-select: none; }
+  body.moviendo .ed { opacity: .25; pointer-events: none; }     /* se puede soltar bajo el panel */
+  .ed-panel.min > :not(.ed-fila) { display: none; }
+  .ed .ed-min { padding: 0 8px; margin-left: 6px; line-height: 1.3; }
+  .fantasma { position: fixed; z-index: 50; margin: 0; pointer-events: none; opacity: .85; box-shadow: 0 10px 30px rgba(0,0,0,.25); rotate: -1.5deg; }
+  .drop-izq { box-shadow: -5px 0 0 var(--ink); }
+  .drop-der { box-shadow: 5px 0 0 var(--ink); }
+
+  /* ====== Entrada: elegir vista ====== */
+  .entrada { position: fixed; inset: 0; z-index: 50; background: var(--bg); padding: var(--arriba, 45px) var(--margen, 25px);
+             transition: opacity .6s, visibility .6s; }
+  .entrada.fuera { opacity: 0; visibility: hidden; }
+  .entrada h1 { font-size: 17px; font-weight: 600; line-height: 1.2; }
+  .entrada .lugar { font-size: 15px; font-style: italic; }
+  .elegir { position: absolute; left: 0; right: 0; top: 46%; display: flex; justify-content: center; align-items: center; gap: clamp(60px, 15vw, 190px); }
+  .elegir .barra { font-size: 26px; font-weight: 300; line-height: 1; transform: skewX(-8deg); }
+  /* botón pequeño de vista (entrada y cambio de vista) */
+  .vbtn { display: inline-flex; gap: 4px; align-items: baseline; padding: 3px 26px 4px; border: 1px solid #cfcfcf;
+          font-size: 14px; color: var(--ink); background: transparent; transition: border-color .2s, color .2s; }
+  .vbtn .serif { font-style: italic; font-size: 15px; }
+  .vbtn:hover { border-color: var(--hi); color: var(--hi); }
+  .vbtn.actual { border-color: var(--ink); }
+  /* cambio de vista dentro de la página */
+  .cambiar { position: fixed; z-index: 30; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; font-size: 14px;
+             padding: 8px 12px; background: rgba(255,255,255,.92); backdrop-filter: blur(6px); box-shadow: 0 1px 10px rgba(0,0,0,.07); }
+  nav.cambiar { flex-direction: row; align-items: center; font-weight: 400; line-height: 1.2; font-size: 14px; }
+  .cambiar .vbtn { background: #fff; }
+  .cambiar .barra { transform: skewX(-8deg); }
+  body.editando .cambiar { display: none; }
+</style>
+</head>
+<body>
+
+<!-- Entrada: elegir entre Eje y Grilla -->
+<section class="entrada" id="entrada" aria-label="Elegir vista">
+  <h1>Martín (Iñaki) Ogueta</h1>
+  <p class="serif lugar">Santiago de Chile</p>
+  <div class="elegir">
+    <a class="vbtn" href="vistas.html" id="ir-eje">Vista <span class="serif">eje</span></a>
+    <span class="barra" aria-hidden="true">/</span>
+    <button class="vbtn" id="ir-grilla" type="button">Vista <span class="serif">grilla</span></button>
+  </div>
+</section>
+
+<nav class="cambiar" aria-label="Cambiar de vista">
+  <a class="vbtn" href="vistas.html">Vista <span class="serif">eje</span></a>
+  <span class="barra" aria-hidden="true">/</span>
+  <span class="vbtn actual" aria-current="page">Vista <span class="serif">grilla</span></span>
+</nav>
+
+
+<aside class="lateral">
+  <div>
+    <h1 data-texto="nombre"><a href="#" id="inicio">Martín (Iñaki) Ogueta</a></h1>
+    <p class="serif lugar" data-texto="lugar">Santiago de Chile</p>
+    <p class="bio" data-texto="bio">Diseñador gráfico. Identidad de marca y diseño editorial para proyectos culturales, multimedia y comerciales.</p>
+  </div>
+  <nav aria-label="Principal" data-texto="nav">
+    <button data-filtro="about">About</button>
+    <button data-filtro="editorial">Editorial</button>
+    <button data-filtro="branding">Branding</button>
+    <button data-filtro="museografia">Museografía</button>
+  </nav>
+</aside>
+
+<main>
+  <section class="grilla" id="grilla" aria-label="Proyectos"></section>
+</main>
+
+<!-- Las imágenes salen de js/datos.js, que genera herramientas/actualizar.py desde originales/.
+     js/pagina.js guarda lo que ajustes en el modo edición (espaciados, posición de textos, orden). -->
+<script src="js/datos.js"></script>
+<script src="js/pagina.js"></script>
+<script>
+/* ====== Proyectos ======
+   El orden de esta lista es el orden de la grilla (si no lo cambiaste en el modo edición).
+   slug:      nombre de la carpeta dentro de img/ (sin tildes ni espacios).
+   oculto:    true = no aparece en la página por ahora (bórralo para volver a mostrarlo).
+   categoria: a qué botón del menú pertenece (editorial, branding, museografia). Vacío = solo aparece sin filtro.
+   Los proyectos con imágenes salen de js/datos.js. Los que todavía no tienen imágenes van con portada beige. */
+const PROYECTOS_PAGINA = [
+  { slug: 'micelio',              categoria: 'branding' },
+  { slug: 'tres-bocas',           categoria: 'branding' },
+  { slug: 'nemesis',              categoria: 'editorial' },
+  { slug: 'diseno-udp',           categoria: 'branding' },
+  { slug: 'el-arte-de-la-guerra', categoria: 'editorial' },
+  { slug: 'magdalena-monsalve',   categoria: 'branding',    titulo: 'Magdalena Monsalve' },
+  { slug: 'tandem',               categoria: 'branding',    titulo: 'Tándem' },
+  { slug: 'congreso-futuro',      categoria: 'museografia', titulo: 'Museo Congreso Futuro' },
+  { slug: 'this-is-a-sensistive-world', categoria: 'museografia', titulo: 'This is a sensitive world' },
+  { slug: 'fugas-de-lo-nuestro',  categoria: 'museografia', titulo: 'Fugas de lo nuestro' },
+  { slug: 'callana',              categoria: 'museografia', titulo: 'Callana, cuerpo manchado' },
+  { slug: 'frecuente-sincronico', categoria: 'editorial',   titulo: 'Frecuente sincrónico' },
+  { slug: 'onix-cielo',           categoria: 'branding',    titulo: 'Ónix cielo',    oculto: true },
+  { slug: 'te-recuerdo',          categoria: '',            titulo: 'Te Rec-Cuerdo', oculto: true },
+  { slug: 'ciara',                categoria: '',            titulo: 'Ciara',         oculto: true },
+];
+
+// Ajustes guardados desde el modo edición
+const PAG = Object.assign({ vars: {}, textos: {}, orden: [] }, window.PAGINA || {});
+
+const datos = Object.fromEntries((window.PROYECTOS || []).map(p => [p.slug, p]));
+// Proyectos nuevos que aparezcan en datos.js y no estén en la lista de arriba van al final.
+const lista = PROYECTOS_PAGINA.concat(
+  (window.PROYECTOS || []).filter(p => !PROYECTOS_PAGINA.some(x => x.slug === p.slug)).map(p => ({ slug: p.slug, categoria: '' }))
+).filter(x => !x.oculto).map(x => {
+  const d = datos[x.slug];
+  return refrescar({ ...x, titulo: d ? d.titulo : x.titulo, tipo: d ? d.tipo : '', anio: d ? d.anio : '', descripcion: d ? d.descripcion : '',
+                     todas: d ? d.piezas : [] });
+});
+// orden elegido en el modo edición (los que no estén ahí quedan al final)
+if (PAG.orden.length) {
+  const pos = Object.fromEntries(PAG.orden.map((s, i) => [s, i]));
+  lista.sort((a, b) => (pos[a.slug] ?? 1e3) - (pos[b.slug] ?? 1e3));
+}
+// piezas visibles (sin las ocultas)
+function refrescar(p) {
+  p.piezas = p.todas.filter(f => !f.oculta);
+  return p;
+}
+
+const $grilla = document.getElementById('grilla');
+const $galeria = document.createElement('div');
+$galeria.className = 'galeria';
+const el = (tag, attrs = {}, ...hijos) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'class' ? n.className = v : n.setAttribute(k, v);
+  hijos.forEach(h => n.append(h));
+  return n;
+};
+
+// ====== Diagramación: espaciados, tamaños y posición de los textos ======
+const AJUSTES = [ // clave, nombre, mín, máx, paso, unidad, variable CSS, valor por defecto
+  ['margen',      'Margen',              0, 120, 1,  'px', '--u-margen',       25],
+  ['arriba',      'Margen superior',     0, 200, 1,  'px', '--u-arriba',       45],
+  ['colIzq',      'Columna izquierda',  10,  70, 1,  '%',  '--u-col-izq',      39],
+  ['columnas',    'Columnas',            1,   8, 1,  '',   '--u-columnas',      3],
+  ['gapPortadas', 'Separación portadas', 0, 100, 1,  'px', '--u-gap-portadas', 18],
+  ['gapFotos',    'Separación fotos',    0, 120, 1,  'px', '--u-gap-fotos',    30],
+  ['altoFotos',   'Alto de las fotos', 100, 900, 10, 'px', '--u-alto-fotos',  280],
+  ['tamTitulo',   'Tamaño títulos',     10,  60, 1,  'px', '--u-tam-titulo',   21],
+  ['tamTexto',    'Tamaño texto',       10,  30, 1,  'px', '--u-tam-texto',    17],
+];
+function aplicarDiagramacion() {
+  const r = document.documentElement.style;
+  AJUSTES.forEach(([k, , , , , u, v]) => PAG.vars[k] != null ? r.setProperty(v, PAG.vars[k] + u) : r.removeProperty(v));
+  $grilla.classList.toggle('titulos-abajo', PAG.vars.titulos === 'abajo');
+  document.querySelectorAll('[data-texto]').forEach(t => {
+    const o = PAG.textos[t.dataset.texto];
+    t.style.setProperty('--dx', (o ? o.x : 0) + 'px');
+    t.style.setProperty('--dy', (o ? o.y : 0) + 'px');
+  });
+}
+aplicarDiagramacion();
+
+// imagen o video
+function medio(f, alt) {
+  if (!f.video) return el('img', { src: f.src, alt, loading: 'lazy', style: `aspect-ratio:${f.r}` });
+  const v = el('video', { src: f.src, autoplay: '', loop: '', playsinline: '', style: `aspect-ratio:${f.r}` });
+  v.muted = true;
+  v.play().catch(() => {});
+  return v;
+}
+
+// Grilla
+function pintarTapa(p, b) {
+  const portada = p.piezas.find(f => !f.video);
+  b.querySelector('.tapa').replaceChildren(...(portada ? [el('img', { src: portada.src, alt: p.titulo, loading: 'lazy' })] : []));
+}
+lista.forEach(p => {
+  const b = el('button', { class: 'proyecto', 'data-slug': p.slug, 'data-cat': p.categoria },
+    el('span', { class: 'titulo' }, p.titulo), el('div', { class: 'tapa' }));
+  pintarTapa(p, b);
+  b.addEventListener('click', () => abrir(p, b));
+  $grilla.append(b);
+});
+
+const visibles = () => [...$grilla.querySelectorAll('.proyecto:not([hidden])')];
+const columnas = () => getComputedStyle($grilla).gridTemplateColumns.split(' ').length;
+
+// Pone la galería justo después de la fila del proyecto abierto
+function ubicar(boton) {
+  const v = visibles(), cols = columnas();
+  const fin = Math.min(v.length, (Math.floor(v.indexOf(boton) / cols) + 1) * cols) - 1;
+  v[fin].after($galeria);
+}
+
+let abierto = null;
+function abrir(p, boton) {
+  if (boton.classList.contains('activo')) return cerrar();
+  cerrar();
+  boton.classList.add('activo');
+  abierto = { p, boton };
+
+  const ficha = el('div', { class: 'ficha' }, el('span', {}, p.titulo));
+  const detalle = [p.tipo, p.anio].filter(Boolean).join(', ');
+  if (detalle) ficha.append(el('span', { class: 'serif' }, detalle));
+  const x = el('button', { class: 'cerrar' }, 'Cerrar');
+  x.addEventListener('click', cerrar);
+  ficha.append(x);
+  $galeria.append(ficha);
+  if (editando()) $galeria.append(el('p', { class: 'serif descripcion' }, '✓ quita una foto de la web: se mueve a la carpeta «ocultas» del proyecto (para recuperarla, sácala de ahí y actualiza). S, M, L y ↔ cambian su tamaño. Arrastra las fotos para ordenarlas: la primera es la portada. Todo se guarda solo.'));
+  else if (p.descripcion) $galeria.append(el('p', { class: 'serif descripcion' }, p.descripcion));
+
+  $galeria.append(el('div', { class: 'fotos' }));
+  llenarFotos();
+  if (!p.todas.length) $galeria.append(el('p', { class: 'serif nota' }, 'Imágenes en preparación.'));
+  ubicar(boton);
+  $galeria.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Fotos del proyecto abierto. En modo edición se ven todas, también las ocultas, con sus botones.
+const TAMANOS = [['chica', 'S'], ['auto', 'M'], ['grande', 'L'], ['completo', '↔']];
+function llenarFotos() {
+  const { p } = abierto;
+  const fotos = $galeria.querySelector('.fotos');
+  const editar = editando();
+  const items = editar ? p.todas : p.piezas;
+  fotos.replaceChildren();
+  if (!items.length) {
+    for (let i = 0; i < 4; i++) fotos.append(el('div', { class: 'vacio' }));
+    return;
+  }
+  items.forEach((f, i) => {
+    const tam = f.ancho === 'normal' ? 'auto' : (f.ancho || 'auto');
+    const fig = el('figure', { class: tam === 'auto' ? '' : tam, 'data-i': i }, medio(f, p.titulo));
+    // ancho proporcional al formato de la foto (y a su tamaño S/M/L) para que cada fila quede pareja
+    if (tam !== 'completo' && f.r) {
+      const g = (f.r * ({ chica: .6, grande: 1.5 }[tam] || 1)).toFixed(4);
+      fig.style.flex = `${g} 1 calc(${g} * var(--alto-fotos))`;
+    }
+    if (editar) {
+      fig.classList.toggle('apagada', !!f.oculta);
+      const h = el('div', { class: 'herr' },
+        el('button', { 'data-a': 'ver', class: f.oculta ? '' : 'on', title: f.oculta ? 'Mostrar' : 'Ocultar' }, f.oculta ? 'Oculta' : '✓'));
+      TAMANOS.forEach(([t, txt]) => h.append(el('button', { 'data-a': 'tam', 'data-t': t, class: t === tam ? 'on' : '', title: 'Tamaño' }, txt)));
+      fig.append(h);
+    }
+    fotos.append(fig);
+  });
+}
+
+function cerrar() {
+  $grilla.querySelectorAll('.proyecto.activo').forEach(n => n.classList.remove('activo'));
+  abierto = null;
+  $galeria.replaceChildren();
+  $galeria.remove();
+}
+
+// Si cambia el ancho de la ventana, la galería se reacomoda bajo su fila
+addEventListener('resize', () => { if (abierto) ubicar(abierto.boton); });
+
+// Menú: About muestra la bio larga arriba de la grilla; las categorías filtran
+const botones = document.querySelectorAll('nav button');
+botones.forEach(b => b.addEventListener('click', () => {
+  const f = b.dataset.filtro;
+  const yaActivo = b.classList.contains('activo');
+  botones.forEach(n => n.classList.remove('activo'));
+  cerrar();
+  if (yaActivo) return mostrarTodos();
+  b.classList.add('activo');
+  if (f === 'about') {
+    mostrarTodos();
+    $galeria.append(el('div', { class: 'sobre' },
+      el('p', {}, 'Diseñador gráfico de la Universidad Diego Portales. Trabajo en identidad de marca y diseño editorial, sobre todo para proyectos de cultura, patrimonio y mediación cultural.'),
+      el('p', {}, 'Me interesa convertir temas culturales complejos en sistemas gráficos claros: marcas, publicaciones, pictogramas y visualización de información.'),
+      cedula([
+        ['Áreas', ['Identidad de marca · Diseño editorial · Iconografía · Afiches · Gráfica para exposiciones · Visualización de datos']],
+        ['Docencia', [
+          'Ayudante, Taller de visualización experimental de datos, Escuela de Diseño UDP, 2024 – hoy',
+          'Ayudante, Teoría e investigación I y II, UDP, 2025',
+          'Ayudante, Pensamiento visual, UDP, 2025',
+          'Asistente de aula, workshop de visualización de datos y arte generativo en TouchDesigner, ExploratechUDD, 2025']],
+        ['Herramientas', ['Illustrator · InDesign · Photoshop · Figma · After Effects · Premiere · TouchDesigner · p5.js · MadMapper · Arduino · AutoCAD']],
+        ['Contacto', [el('a', { href: 'mailto:martinoguetag@gmail.com' }, 'martinoguetag@gmail.com')]],
+      ])));
+    $grilla.prepend($galeria);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  $grilla.querySelectorAll('.proyecto').forEach(n => { n.hidden = n.dataset.cat !== f; });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}));
+// Ficha de datos del About: áreas, docencia, herramientas y contacto
+function cedula(filas) {
+  const dl = el('dl', { class: 'cedula' });
+  filas.forEach(([t, items]) => dl.append(el('dt', {}, t), el('dd', {}, ...items.map(i => el('div', {}, i)))));
+  return dl;
+}
+function mostrarTodos() { $grilla.querySelectorAll('.proyecto').forEach(n => { n.hidden = false; }); }
+
+document.getElementById('inicio').addEventListener('click', e => {
+  e.preventDefault(); botones.forEach(n => n.classList.remove('activo')); cerrar(); mostrarTodos();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// =====================================================================
+// MODO EDICIÓN — solo existe si la página la sirve herramientas/editor.py
+// (en internet esta consulta falla y no aparece nada).
+// =====================================================================
+function editando() { return document.body.classList.contains('editando'); }
+let sucioPiezas = false, sucioPagina = false;
+
+fetch('api/estado', { cache: 'no-store' })
+  .then(r => r.ok ? r.json() : null)
+  .then(j => { if (j && j.editor) iniciarEditor(); })
+  .catch(() => {});
+
+function iniciarEditor() {
+  const rango = ([k, nombre, min, max, paso]) =>
+    `<label><span>${nombre}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${paso}"><output></output></label>`;
+  const ed = el('div', { class: 'ed' });
+  ed.innerHTML = `
+    <div class="ed-panel" hidden>
+      <div class="ed-fila"><strong>Edición</strong><span class="ed-estado"></span><button type="button" class="ed-min" data-b="minimizar" title="Minimizar el panel">–</button></div>
+      <p class="ed-ayuda">Arrastra los textos marcados de la izquierda para moverlos. Arrastra las portadas para ordenar los proyectos. Abre un proyecto para elegir sus fotos, su orden y tamaño.</p>
+      <fieldset><legend>Espaciados y tamaños</legend>
+        ${AJUSTES.map(rango).join('')}
+        <label><span>Títulos de proyectos</span><select data-k="titulos"><option value="arriba">Arriba</option><option value="abajo">Abajo</option></select><output></output></label>
+      </fieldset>
+      <div class="ed-botones">
+        <button type="button" data-b="reset-textos">Textos a su lugar</button>
+        <button type="button" data-b="reset-medidas">Medidas originales</button>
+      </div>
+    </div>
+    <button type="button" class="hl" data-b="editar">Editar</button>`;
+  document.body.append(ed);
+  const q = s => ed.querySelector(s);
+  const estado = t => { q('.ed-estado').textContent = t; };
+  let reloj = null;
+  const marcar = tipo => {
+    if (tipo === 'piezas') sucioPiezas = true; else sucioPagina = true;
+    estado('Sin guardar…');
+    clearTimeout(reloj);
+    reloj = setTimeout(() => guardar(), 1000);
+  };
+
+  // --- minimizar el panel para ver lo que queda debajo
+  q('[data-b=minimizar]').addEventListener('click', () => {
+    const p = q('.ed-panel'); p.classList.toggle('min');
+    q('[data-b=minimizar]').textContent = p.classList.contains('min') ? '+' : '–';
+  });
+
+  // --- abrir / cerrar el modo edición
+  q('[data-b=editar]').addEventListener('click', () => {
+    document.body.classList.toggle('editando');
+    const on = editando();
+    q('.ed-panel').hidden = !on;
+    q('[data-b=editar]').textContent = on ? 'Salir de edición' : (sucioPiezas || sucioPagina ? 'Editar •' : 'Editar');
+    if (abierto) { const { p, boton } = abierto; cerrar(); abrir(p, boton); }
+  });
+
+  // --- espaciados y tamaños
+  function pintarControles() {
+    ed.querySelectorAll('[data-k]').forEach(c => {
+      const a = AJUSTES.find(x => x[0] === c.dataset.k);
+      c.value = PAG.vars[c.dataset.k] ?? (a ? a[7] : 'arriba');
+      const out = c.parentElement.querySelector('output');
+      out.textContent = a ? c.value + a[5] : '';
+    });
+  }
+  ed.querySelectorAll('[data-k]').forEach(c => c.addEventListener('input', () => {
+    PAG.vars[c.dataset.k] = c.type === 'range' ? Number(c.value) : c.value;
+    pintarControles();
+    aplicarDiagramacion();
+    if (abierto) ubicar(abierto.boton);
+    marcar('pagina');
+  }));
+  pintarControles();
+  q('[data-b=reset-medidas]').addEventListener('click', () => {
+    PAG.vars = {};
+    pintarControles(); aplicarDiagramacion(); marcar('pagina');
+  });
+  q('[data-b=reset-textos]').addEventListener('click', () => {
+    PAG.textos = {};
+    aplicarDiagramacion(); marcar('pagina');
+  });
+
+  // --- mover textos de la columna izquierda
+  let mov = null, suprimirClic = false;
+  document.addEventListener('pointerdown', e => {
+    const t = editando() && e.button === 0 && e.target.closest('[data-texto]');
+    if (!t) return;
+    const o = PAG.textos[t.dataset.texto] || { x: 0, y: 0 };
+    mov = { t, k: t.dataset.texto, cx: e.clientX, cy: e.clientY, x: o.x, y: o.y, movio: false };
+    t.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!mov) return;
+    const dx = e.clientX - mov.cx, dy = e.clientY - mov.cy;
+    if (!mov.movio && Math.hypot(dx, dy) < 4) return;
+    mov.movio = true;
+    PAG.textos[mov.k] = { x: Math.round(mov.x + dx), y: Math.round(mov.y + dy) };
+    aplicarDiagramacion();
+  });
+  document.addEventListener('pointerup', () => {
+    if (!mov) return;
+    if (mov.movio) { suprimirClic = true; marcar('pagina'); }
+    mov = null;
+  });
+  // un arrastre de texto no cuenta como clic (no abre About ni filtra)
+  document.addEventListener('click', e => {
+    if (suprimirClic && e.target.closest('[data-texto]')) { e.preventDefault(); e.stopPropagation(); }
+    suprimirClic = false;
+  }, true);
+
+  // --- botones de cada foto: mostrar/ocultar y tamaño
+  $galeria.addEventListener('click', e => {
+    const b = e.target.closest('.herr button');
+    if (!b || !abierto) return;
+    e.stopPropagation();
+    const { p, boton } = abierto;
+    const f = p.todas[+b.closest('figure').dataset.i];
+    if (b.dataset.a === 'ver') {
+      if (!f.oculta && p.piezas.length === 1) return estado('Debe quedar al menos una foto');
+      f.oculta = !f.oculta;
+    } else {
+      f.ancho = b.dataset.t;
+    }
+    refrescar(p); pintarTapa(p, boton); llenarFotos(); marcar('piezas');
+  });
+
+  // --- arrastrar: portadas (orden de proyectos) y fotos (orden dentro del proyecto)
+  // Arrastre propio con eventos de puntero: funciona igual en Safari, Chrome y Firefox
+  // (el arrastre nativo del navegador no funciona sobre botones en Safari ni Firefox).
+  let arr = null, suprimirClicArr = false;
+  const itemDe = (n, tipo) => n && n.closest && (tipo === 'foto' ? n.closest('.fotos figure[data-i]') : n.closest('.proyecto'));
+  const despues = (n, x, y) => {
+    const r = n.getBoundingClientRect();
+    return n.classList.contains('completo') ? y > r.top + r.height / 2 : x > r.left + r.width / 2;
+  };
+  const limpiarMarcas = () => document.querySelectorAll('.drop-izq,.drop-der').forEach(n => n.classList.remove('drop-izq', 'drop-der'));
+  document.addEventListener('pointerdown', e => {
+    if (!editando() || e.button !== 0 || e.target.closest('.herr, .ed, [data-texto], .cerrar')) return;
+    const fig = e.target.closest('.fotos figure[data-i]');
+    const card = !fig && e.target.closest('.proyecto');
+    if (!fig && !card) return;
+    arr = { tipo: fig ? 'foto' : 'proyecto', n: fig || card, x: e.clientX, y: e.clientY, activo: false, destino: null };
+    e.preventDefault();                                   // sin selección de texto ni arrastre de la imagen
+  });
+  document.addEventListener('pointermove', e => {
+    if (!arr) return;
+    if (!arr.activo) {
+      if (Math.hypot(e.clientX - arr.x, e.clientY - arr.y) < 6) return;   // todavía es un clic
+      arr.activo = true;
+      if (arr.tipo === 'proyecto' && abierto) cerrar();
+      const r = arr.n.getBoundingClientRect();
+      arr.dx = arr.x - r.left; arr.dy = arr.y - r.top;
+      arr.fantasma = arr.n.cloneNode(true);
+      arr.fantasma.classList.add('fantasma');
+      arr.fantasma.classList.remove('activo', 'arrastrando');
+      arr.fantasma.style.width = r.width + 'px';
+      document.body.append(arr.fantasma);
+      arr.n.classList.add('arrastrando');
+      document.body.classList.add('moviendo');
+    }
+    arr.fantasma.style.left = (e.clientX - arr.dx) + 'px';
+    arr.fantasma.style.top = (e.clientY - arr.dy) + 'px';
+    // cerca del borde de la ventana, la página se desplaza sola
+    if (e.clientY < 70) scrollBy(0, -14); else if (e.clientY > innerHeight - 70) scrollBy(0, 14);
+    limpiarMarcas();
+    const n = itemDe(document.elementFromPoint(e.clientX, e.clientY), arr.tipo);
+    if (n && n !== arr.n) {
+      const d = despues(n, e.clientX, e.clientY);
+      n.classList.add(d ? 'drop-der' : 'drop-izq');
+      arr.destino = { n, d };
+    } else arr.destino = null;
+  });
+  function soltar() {
+    const a = arr;
+    arr = null;
+    if (!a || !a.activo) return;                           // fue un clic normal
+    a.fantasma.remove();
+    a.n.classList.remove('arrastrando');
+    document.body.classList.remove('moviendo');
+    limpiarMarcas();
+    suprimirClicArr = true; setTimeout(() => { suprimirClicArr = false; }, 0);
+    if (!a.destino) return;
+    const { n, d } = a.destino;
+    if (a.tipo === 'proyecto') {
+      d ? n.after(a.n) : n.before(a.n);
+      PAG.orden = [...$grilla.querySelectorAll('.proyecto')].map(b => b.dataset.slug);
+      marcar('pagina');
+    } else {
+      const { p, boton } = abierto, lista = p.todas;
+      const i = +a.n.dataset.i, j = +n.dataset.i;
+      const [f] = lista.splice(i, 1);
+      lista.splice(j - (i < j ? 1 : 0) + (d ? 1 : 0), 0, f);
+      refrescar(p); pintarTapa(p, boton); llenarFotos(); marcar('piezas');
+    }
+  }
+  document.addEventListener('pointerup', soltar);
+  document.addEventListener('pointercancel', soltar);
+  // soltar después de arrastrar no cuenta como clic (no abre ni cierra el proyecto)
+  document.addEventListener('click', e => {
+    if (suprimirClicArr) { e.preventDefault(); e.stopPropagation(); suprimirClicArr = false; }
+  }, true);
+
+  // --- guardar / descartar
+  const enviar = async (url, cuerpo) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'error ' + r.status);
+  };
+  // se guarda solo, un segundo después del último cambio
+  let enCurso = false, otraVez = false;
+  async function guardar() {
+    if (enCurso) { otraVez = true; return; }
+    enCurso = true;
+    estado('Guardando…');
+    try {
+      if (sucioPiezas) {
+        sucioPiezas = false;
+        await enviar('api/guardar', {
+          diseno: window.DISENO || {},
+          proyectos: (window.PROYECTOS || []).map(d => ({
+            slug: d.slug,   // los textos (título, descripción…) no se envían: esta página no los edita
+            piezas: d.piezas.map(f => ({ origen: f.origen, ancho: f.ancho || 'auto', oculta: !!f.oculta })),
+          })),
+        });
+        // las ocultadas ya se movieron a la carpeta ocultas/: salen de la página
+        (window.PROYECTOS || []).forEach(d => {
+          for (let k = d.piezas.length - 1; k >= 0; k--) if (d.piezas[k].oculta) d.piezas.splice(k, 1);
+        });
+        lista.forEach(refrescar);
+        if (abierto && abierto.p.todas) llenarFotos();
+      }
+      if (sucioPagina) {
+        sucioPagina = false;
+        await enviar('api/pagina', PAG);
+      }
+      estado('Guardado ✓');
+    } catch (err) {
+      sucioPiezas = sucioPagina = true;
+      estado('No se guardó: ' + err.message);
+    }
+    enCurso = false;
+    if (otraVez) { otraVez = false; guardar(); }
+  }
+  addEventListener('beforeunload', e => { if (sucioPiezas || sucioPagina) e.preventDefault(); });
+}
+</script>
+<script>
+// Entrada: se muestra al llegar; se salta si vienes desde la otra vista (#grilla)
+(function () {
+  const e = document.getElementById('entrada');
+  if (location.hash === '#grilla' || sessionStorage.getItem('vista-elegida')) e.classList.add('fuera');
+  document.getElementById('ir-grilla').addEventListener('click', () => {
+    sessionStorage.setItem('vista-elegida', 'grilla'); e.classList.add('fuera');
+  });
+  document.getElementById('ir-eje').addEventListener('click', () => sessionStorage.setItem('vista-elegida', 'eje'));
+})();
+</script>
+</body>
+</html>

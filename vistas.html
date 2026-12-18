@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Martín (Iñaki) Ogueta — Vistas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  /* ====== Medidas y colores ====== */
+  :root {
+    --bg: #eeeeee;
+    --ink: #111111;
+    --gris: #9a9a9a;
+    --hi: #f2c200;
+    --margen: 25px;
+    --gap-fotos: 30px;
+    --mov: .9s cubic-bezier(.65, 0, .2, 1);   /* curva de los movimientos */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: "Instrument Sans", system-ui, sans-serif; font-size: 15px; line-height: 1.2;
+  }
+  a, button { color: inherit; font: inherit; background: none; border: 0; cursor: pointer; text-decoration: none; }
+  a:hover, button:hover, .on { color: var(--hi); }
+  .serif { font-family: "Instrument Serif", Georgia, serif; }
+
+  /* ====== Barra superior ====== */
+  header {
+    position: fixed; inset: 0 0 auto 0; z-index: 5; padding: 22px var(--margen) 0;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 20px;
+  }
+  .nombre b { font-weight: 600; font-size: 17px; display: block; }
+  .nombre i { font-family: "Instrument Serif", Georgia, serif; font-size: 16px; }
+  .filtros, .vistas { display: flex; gap: 4px 12px; flex-wrap: wrap; }
+  .vistas { justify-content: flex-end; }
+  .filtros button, .vistas button, .vistas a { color: var(--gris); }
+  .filtros button.on, .vistas .on { color: var(--ink); }
+  .filtros button:hover, .vistas button:hover, .vistas a:hover { color: var(--hi); }
+  .p::before { content: '('; } .p::after { content: ')'; }
+
+  /* ====== Lienzo ====== */
+  #lienzo { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+  #lienzo.arrastrando { cursor: grabbing; }
+  #plano { position: relative; transform-origin: 0 0; will-change: transform; }
+  /* al pasar por encima, la miniatura crece un poco */
+  /* posición y tamaño se deslizan despacio; el resaltado al pasar el cursor es rápido */
+  .ficha-mini { transition-property: transform, width, height, opacity, filter, box-shadow !important;
+                transition-duration: .9s, .9s, .9s, .25s, .25s, .2s !important;
+                transition-timing-function: cubic-bezier(.65, 0, .2, 1), cubic-bezier(.65, 0, .2, 1), cubic-bezier(.65, 0, .2, 1), ease, ease, ease !important; }
+  /* al pasar el cursor crece solo la imagen de adentro: la caja no se mueve, así el cursor no la pierde */
+  .ficha-mini img { transition: transform .2s ease, box-shadow .2s ease; }
+  .ficha-mini:hover { overflow: visible; z-index: 3; }
+  .ficha-mini:hover img { transform: scale(1.15); box-shadow: 0 0 0 1px var(--hi), 0 6px 18px rgba(0,0,0,.18); }
+
+  /* resto del mismo proyecto: queda nítido, sin borde; solo la imagen bajo el cursor lleva el contorno amarillo */
+  .ficha-mini.grupo { z-index: 2; }
+
+  /* zoom */
+  .zoom { position: fixed; left: var(--margen); bottom: 18px; z-index: 6; display: flex; gap: 2px; align-items: center; font-size: 14px; }
+  .zoom button { width: 30px; height: 30px; border: 1px solid #c9c9c9; background: var(--bg); color: var(--ink); }
+  .zoom button:hover { background: var(--hi); border-color: var(--hi); color: var(--ink); }
+  .zoom .nivel { min-width: 52px; text-align: center; color: var(--gris); }
+  .zoom .ajustar { width: auto; padding: 0 10px; }
+
+  /* modo ordenar (solo con herramientas/editor.py) */
+  .ordenar { position: fixed; right: var(--margen); bottom: 18px; z-index: 6; display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+  .ordenar[hidden] { display: none; }
+  .ordenar button { padding: 6px 12px; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); }
+  .ordenar button.on { background: var(--hi); border-color: var(--hi); }
+  .ordenar .estado { font-family: "Instrument Serif", Georgia, serif; font-size: 17px; }
+  body.ordenando .ficha-mini { cursor: pointer; outline: 1px solid transparent; }
+  body.ordenando .ficha-mini:hover { outline: 2px solid var(--hi); }
+  .ficha-mini.manual::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--hi); }
+
+  .ficha-mini {
+    position: absolute; left: 0; top: 0; overflow: hidden; background: #ddd5c4; cursor: pointer;
+    transition: transform var(--mov), width var(--mov), height var(--mov), opacity .5s, filter .5s;
+    will-change: transform;
+  }
+  .ficha-mini img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .ficha-mini.apagada { opacity: .12; filter: grayscale(1); }
+  .ficha-mini.tenue { opacity: .2; }
+  .eje { position: absolute; height: 1px; background: var(--ink); transition: opacity .6s, width var(--mov); }
+  .div { position: absolute; width: 1px; background: #bdbdbd; transition: opacity .6s; }
+  .etq { position: absolute; font-size: 13px; line-height: 1.15; white-space: nowrap; transition: opacity .6s; cursor: pointer; }
+  .etq .serif { font-style: italic; font-size: 14px; }
+  .etq:hover { color: var(--hi); }
+  .oculto { opacity: 0; pointer-events: none; }
+  .ley { cursor: default; } .ley:hover { color: inherit; }
+  .ley .serif { font-size: 17px; } .ley .chico { font-size: 11px; color: var(--gris); }
+
+  /* etiqueta que sigue al cursor */
+  #tip { position: fixed; z-index: 8; pointer-events: none; font-size: 15px; color: var(--hi); white-space: nowrap; opacity: 0; transition: opacity .15s; }
+  #tip.ver { opacity: 1; }
+  #tip i { font-family: "Instrument Serif", Georgia, serif; color: var(--ink); margin-left: 6px; }
+
+  /* ====== Panel del proyecto ====== */
+  #velo { position: fixed; inset: 0; z-index: 9; background: rgba(238,238,238,.6); opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #panel {
+    position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; width: min(60vw, 900px); background: var(--bg);
+    transform: translateX(102%); transition: transform .7s cubic-bezier(.65, 0, .2, 1); overflow-y: auto;
+    padding: 22px var(--margen) 60px; border-left: 1px solid #d6d6d6;
+  }
+  body.abierto #panel { transform: none; }
+  body.abierto #velo { opacity: 1; pointer-events: auto; }
+  .p-cab { display: flex; gap: 12px; align-items: baseline; font-size: 21px; margin-bottom: 8px; }
+  .p-cab .cerrar { margin-left: auto; font-size: 15px; }
+  .p-desc { font-family: "Instrument Serif", Georgia, serif; font-size: 20px; max-width: 520px; margin-bottom: 26px; }
+  .p-fotos { display: flex; flex-wrap: wrap; gap: var(--gap-fotos); }
+  .p-fotos::after { content: ''; flex: 1e4 1 0; }
+  .p-fotos figure { min-width: 0; }
+  .p-fotos img, .p-fotos video { width: 100%; height: auto; display: block; }
+
+  @media (max-width: 760px) {
+    header { grid-template-columns: 1fr; gap: 10px; }
+    .vistas { justify-content: flex-start; }
+    #panel { width: 100vw; }
+  }
+
+  .cambiar { position: fixed; z-index: 30; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; font-size: 14px;
+             padding: 8px 12px; background: rgba(255,255,255,.92); backdrop-filter: blur(6px); box-shadow: 0 1px 10px rgba(0,0,0,.07); }
+  .cambiar .vbtn { background: #fff; }
+  .cambiar .barra { transform: skewX(-8deg); }
+  .vbtn { display: inline-flex; gap: 4px; align-items: baseline; padding: 3px 26px 4px; border: 1px solid #cfcfcf; font-size: 14px; color: var(--ink); background: var(--bg); transition: border-color .2s, color .2s; }
+  .vbtn .serif { font-style: italic; font-size: 15px; }
+  .vbtn:hover { border-color: var(--hi); color: var(--hi); }
+  .vbtn.actual { border-color: var(--ink); }
+  body:has(.ordenar:not([hidden])) .cambiar { bottom: 70px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nombre"><a href="index.html" onclick="sessionStorage.removeItem('vista-elegida')"><b>Martín (Iñaki) Ogueta</b></a><i>Santiago de Chile</i></div>
+  <nav class="filtros" aria-label="Filtrar">
+    <button class="p on" data-f="">Todo</button>
+    <button data-f="branding">Branding</button>
+    <button data-f="editorial">Editorial</button>
+    <button data-f="museografia">Museografía</button>
+  </nav>
+  <div class="vistas" aria-hidden="true"></div>   <!-- el cambio de vista está abajo, al centro -->
+</header>
+
+<nav class="cambiar" aria-label="Cambiar de vista">
+  <span class="vbtn actual" aria-current="page">Vista <span class="serif">eje</span></span>
+  <span class="barra" aria-hidden="true">/</span>
+  <a class="vbtn" href="index.html#grilla">Vista <span class="serif">grilla</span></a>
+</nav>
+
+<main id="lienzo"><div id="plano"></div></main>
+<div id="tip"></div>
+<div class="zoom" aria-label="Zoom">
+  <button type="button" data-z="-" aria-label="Alejar">−</button>
+  <span class="nivel" id="nivel">100%</span>
+  <button type="button" data-z="+" aria-label="Acercar">+</button>
+  <button type="button" class="ajustar" data-z="0">Ajustar</button>
+</div>
+<div class="ordenar" id="ordenar" hidden>
+  <span class="estado" id="ord-estado"></span>
+  <button type="button" id="ord-btn">Ordenar</button>
+</div>
+<div id="velo"></div>
+<aside id="panel" aria-label="Proyecto"></aside>
+
+<script src="js/datos.js"></script>
+<script src="js/eje.js"></script>
+<script src="js/eje_manual.js"></script>
+<script>
+/* Categorías de cada proyecto (mismas que en index.html) */
+const CATEGORIAS = {
+  'micelio': 'branding', 'tres-bocas': 'branding', 'diseno-udp': 'branding', 'magdalena-monsalve': 'branding',
+  'tandem': 'branding', 'onix-cielo': 'branding',
+  'nemesis': 'editorial', 'el-arte-de-la-guerra': 'editorial', 'frecuente-sincronico': 'editorial',
+  'congreso-futuro': 'museografia', 'this-is-a-sensistive-world': 'museografia', 'fugas-de-lo-nuestro': 'museografia', 'callana': 'museografia',
+};
+const ORDEN_CAT = ['branding', 'editorial', 'museografia'];
+const NOMBRE_CAT = { branding: 'Branding', editorial: 'Editorial', museografia: 'Museografía' };
+
+const proyectos = (window.PROYECTOS || [])
+  .map(p => ({ ...p, cat: CATEGORIAS[p.slug] || '', fotos: p.piezas.filter(f => !f.oculta && !f.video) }))
+  .filter(p => p.fotos.length)
+  .sort((a, b) => (ORDEN_CAT.indexOf(a.cat) + 1 || 9) - (ORDEN_CAT.indexOf(b.cat) + 1 || 9) || a.orden - b.orden);
+
+const $plano = document.getElementById('plano');
+const $lienzo = document.getElementById('lienzo');
+const $tip = document.getElementById('tip');
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+
+// Una miniatura por foto: las mismas piezas se mueven entre vistas
+const minis = [];
+proyectos.forEach((p, pi) => p.fotos.forEach((f, i) => {
+  const d = el('div', 'ficha-mini');
+  const img = el('img'); img.src = f.src; img.alt = p.titulo; img.decoding = 'async';
+  d.append(img);
+  d.dataset.slug = p.slug;
+  d.addEventListener('mouseenter', () => resaltar(p));
+  d.addEventListener('mouseleave', () => resaltar(null));
+  d.addEventListener('click', () => { if (movido) return; if (ordenando()) voltear(m); else abrir(p); });
+  $plano.append(d);
+  const m = { d, p, f, i, pi };
+  minis.push(m);
+  if (manual()[clave(m)]) d.classList.add('manual');
+}));
+
+// Elementos de apoyo de la vista Eje
+const $eje = el('div', 'eje'); $plano.append($eje);
+const divs = [], etqs = [];
+proyectos.forEach((p, k) => {
+  const dv = el('div', 'div'); $plano.append(dv); divs.push(dv);
+  const e = el('div', 'etq');
+  e.append(el('div', '', String(k + 1).padStart(2, '0') + ' ' + p.titulo.toUpperCase()));
+  e.append(el('div', 'serif', NOMBRE_CAT[p.cat] || p.tipo || ''));
+  e.addEventListener('click', () => abrir(p));
+  e.addEventListener('mouseenter', () => resaltar(p));
+  e.addEventListener('mouseleave', () => resaltar(null));
+  $plano.append(e); etqs.push(e);
+});
+
+// Leyenda del eje: arriba la pieza, abajo la pieza en uso
+const $leyArriba = el('div', 'etq ley'); $leyArriba.append(el('div', 'serif', 'Gráficas ↑'), el('div', 'chico', 'el archivo'));
+const $leyAbajo = el('div', 'etq ley'); $leyAbajo.append(el('div', 'serif', 'Aplicados ↓'), el('div', 'chico', 'montada o en uso'));
+$plano.append($leyArriba, $leyAbajo);
+
+// Áreas de la vista Eje: Branding, Editorial, Museografía
+const zonasEl = ORDEN_CAT.map(c => {
+  const dv = el('div', 'div'); $plano.append(dv);
+  const et = el('button', 'etq'); const num = el('div'); const cant = el('div', 'serif');
+  et.append(num, cant); et.style.textAlign = 'left';
+  et.addEventListener('click', () => document.querySelector(`.filtros button[data-f="${filtro === c ? '' : c}"]`).click());
+  $plano.append(et);
+  return { c, dv, et, num, cant };
+});
+
+let vista = 'eje', filtro = '';
+const poner = (m, x, y, w, h, delay = 0) => {
+  // el retraso escalonado es solo para moverse (posición y tamaño), nunca para el resaltado
+  m.d.style.transitionDelay = `${delay}ms, ${delay}ms, ${delay}ms, 0s, 0s, 0s`;
+  m.d.style.width = w + 'px'; m.d.style.height = h + 'px';
+  m.d.style.transform = `translate(${x}px, ${y}px)`;
+};
+const visibleCat = p => !filtro || p.cat === filtro;
+
+/* ====== Vista EJE: todas las imágenes, distribuidas solo por categoría (Branding, Editorial, Museografía) ====== */
+function visiblesEje() { return new Set(minis); }
+function eje() {
+  const W = $lienzo.clientWidth, H = innerHeight, M = 25;
+  const top = 100, bajo = 66;                          // espacio para la barra y las etiquetas
+  const alto = H - top - bajo;
+  const g = 5, gp = 12, gz = 46;                       // separación entre fotos, proyectos y áreas
+  const vis = visiblesEje();
+  const zonas = ORDEN_CAT.map(c => ({ c, ps: proyectos.filter(p => p.cat === c) })).filter(z => z.ps.length);
+  const altoDe = (m, s) => Math.round(Math.max(s * 0.7, Math.min(s * 1.35, s / (m.f.r || 1))));
+
+  // arma el plano con miniaturas de ancho s; devuelve posiciones y si cabe en la pantalla
+  function armar(s) {
+    const pos = [], lineas = [];
+    let x = M + 16, cabe = true;
+    zonas.forEach(z => {
+      const x0 = x;
+      z.ps.forEach((p, pi) => {
+        let c = 0, pila = 0;
+        const ms = minis.filter(m => m.p === p && vis.has(m));
+        ms.forEach(m => {
+          const h = altoDe(m, s);
+          if (pila > 0 && pila + h > alto) { c++; pila = 0; }
+          if (h > alto) cabe = false;
+          pos.push([m, x + c * (s + g), top + pila, s, h]);
+          pila += h + g;
+        });
+        const cols = ms.length ? c + 1 : 0;
+        x += cols * (s + g) - g + (pi < z.ps.length - 1 ? gp : 0);
+      });
+      lineas.push({ z, x0, x1: x });
+      x += gz;
+    });
+    if (x - gz + M > W) cabe = false;
+    return { pos, lineas, cabe };
+  }
+  let s = 220, r = armar(s);
+  while (!r.cabe && s > 14) { s -= 1; r = armar(s); }
+
+  minis.forEach(m => { if (!vis.has(m)) { m.d.classList.add('oculto'); } });
+  r.pos.forEach(([m, x, y, w, h], i) => {
+    m.d.classList.remove('oculto');
+    poner(m, x, y, w, h, i * 5);
+    m.d.classList.toggle('apagada', !visibleCat(m.p));
+  });
+  divs.forEach(d => d.classList.add('oculto')); etqs.forEach(e => e.classList.add('oculto'));
+  zonasEl.forEach(z => { z.dv.classList.add('oculto'); z.et.classList.add('oculto'); });
+  r.lineas.forEach((l, k) => {
+    const z = zonasEl.find(q => q.c === l.z.c);
+    z.dv.style.left = (l.x0 - 16) + 'px'; z.dv.style.top = top + 'px'; z.dv.style.height = (H - top - 20) + 'px';
+    z.et.style.left = (l.x0 - 8) + 'px'; z.et.style.top = (H - 50) + 'px';
+    z.num.textContent = String(k + 1).padStart(2, '0') + ' ' + NOMBRE_CAT[l.z.c].toUpperCase();
+    z.cant.textContent = l.z.ps.length + (l.z.ps.length === 1 ? ' proyecto' : ' proyectos');
+    z.dv.classList.remove('oculto'); z.et.classList.remove('oculto');
+    z.et.style.opacity = !filtro || filtro === l.z.c ? '' : '.25';
+  });
+  // sin línea horizontal ni leyenda Gráficas / Aplicados
+  $leyArriba.classList.add('oculto'); $leyAbajo.classList.add('oculto'); $eje.classList.add('oculto');
+  $plano.style.width = W + 'px'; $plano.style.height = H + 'px';
+}
+
+function ocultarEje() { $leyArriba.classList.add('oculto'); $leyAbajo.classList.add('oculto'); $eje.classList.add('oculto'); divs.forEach(d => d.classList.add('oculto')); etqs.forEach(e => e.classList.add('oculto')); zonasEl.forEach(z => { z.dv.classList.add('oculto'); z.et.classList.add('oculto'); }); }
+
+function dibujar() { eje(); }
+
+// Al pasar sobre una pieza se destaca su proyecto
+// al pasar de una imagen a otra no se apaga y prende todo: la salida espera un instante
+let relojResaltar = null, resaltado = null;
+function resaltar(p) {
+  clearTimeout(relojResaltar);
+  if (!p) { relojResaltar = setTimeout(() => pintarResaltado(null), 90); return; }
+  pintarResaltado(p);
+}
+function pintarResaltado(p) {
+  if (p === resaltado) return;
+  resaltado = p;
+  minis.forEach(m => {
+    m.d.classList.toggle('tenue', !!p && m.p !== p && visibleCat(m.p));
+    m.d.classList.toggle('grupo', !!p && m.p === p);      // el resto del proyecto queda marcado, sin agrandarse
+  });
+  if (p) { $tip.replaceChildren(document.createTextNode(p.titulo)); const i = el('i', '', p.tipo || ''); $tip.append(i); }
+  $tip.classList.toggle('ver', !!p);
+}
+addEventListener('mousemove', e => { $tip.style.left = (e.clientX + 14) + 'px'; $tip.style.top = (e.clientY + 12) + 'px'; });
+
+// Panel del proyecto
+const $panel = document.getElementById('panel');
+function abrir(p) {
+  $panel.replaceChildren();
+  const cab = el('div', 'p-cab');
+  cab.append(el('span', '', p.titulo));
+  if (p.tipo) cab.append(el('span', 'serif', p.tipo));
+  const x = el('button', 'cerrar', 'Cerrar'); x.addEventListener('click', cerrar); cab.append(x);
+  $panel.append(cab);
+  if (p.descripcion) $panel.append(el('p', 'p-desc', p.descripcion));
+  const fotos = el('div', 'p-fotos');
+  p.piezas.filter(f => !f.oculta).forEach(f => {
+    const fig = el('figure'); const H = 260;
+    fig.style.flex = `${f.r} 1 ${Math.round(f.r * H)}px`;
+    let m;
+    if (f.video) { m = el('video'); m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
+    else { m = el('img'); m.loading = 'lazy'; m.alt = p.titulo; }
+    m.src = f.src; m.style.aspectRatio = f.r;
+    fig.append(m); fotos.append(fig);
+  });
+  $panel.append(fotos);
+  $panel.scrollTop = 0;
+  document.body.classList.add('abierto');
+}
+function cerrar() { document.body.classList.remove('abierto'); $panel.querySelectorAll('video').forEach(v => v.pause()); }
+document.getElementById('velo').addEventListener('click', cerrar);
+addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+
+// Botones
+document.querySelectorAll('.vistas button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.vistas button').forEach(n => n.classList.toggle('on', n === b));
+  vista = b.dataset.v; $lienzo.scrollTo({ left: 0, top: 0, behavior: 'smooth' }); dibujar();
+}));
+document.querySelectorAll('.filtros button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.filtros button').forEach(n => { n.classList.toggle('on', n === b); n.classList.toggle('p', n === b); });
+  filtro = b.dataset.f; dibujar();
+}));
+
+// ====== Navegación libre: zoom y desplazamiento ======
+// Rueda del mouse o pellizco = zoom hacia el cursor · dos dedos en el trackpad o arrastrar = mover.
+const vistaZ = { s: 1, x: 0, y: 0 }, meta = { s: 1, x: 0, y: 0 };
+const ZMIN = .4, ZMAX = 8;
+const $nivel = document.getElementById('nivel');
+let animando = false;
+function animar() {
+  animando = true;
+  const k = .22;
+  vistaZ.s += (meta.s - vistaZ.s) * k; vistaZ.x += (meta.x - vistaZ.x) * k; vistaZ.y += (meta.y - vistaZ.y) * k;
+  const quieto = Math.abs(meta.s - vistaZ.s) < .0005 && Math.abs(meta.x - vistaZ.x) < .2 && Math.abs(meta.y - vistaZ.y) < .2;
+  if (quieto) Object.assign(vistaZ, meta);
+  $plano.style.transform = `translate(${vistaZ.x}px, ${vistaZ.y}px) scale(${vistaZ.s})`;
+  $nivel.textContent = Math.round(vistaZ.s * 100) + '%';
+  if (quieto) animando = false; else requestAnimationFrame(animar);
+}
+const mover = () => { if (!animando) requestAnimationFrame(animar); };
+function zoomEn(f, cx, cy) {                       // f = factor; cx, cy = punto fijo en pantalla
+  const s = Math.max(ZMIN, Math.min(ZMAX, meta.s * f));
+  meta.x = cx - (cx - meta.x) * (s / meta.s);
+  meta.y = cy - (cy - meta.y) * (s / meta.s);
+  meta.s = s;
+  mover();
+}
+function ajustar() { Object.assign(meta, { s: 1, x: 0, y: 0 }); mover(); }
+
+$lienzo.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = $lienzo.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
+  const ruedaMouse = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && e.deltaX === 0 && Number.isInteger(e.deltaY));
+  if (e.ctrlKey || e.metaKey || ruedaMouse) {
+    zoomEn(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), cx, cy);   // pellizco del trackpad o rueda
+  } else {
+    meta.x -= e.deltaX; meta.y -= e.deltaY; mover();                  // dos dedos: desplazar
+  }
+}, { passive: false });
+
+// arrastrar para moverse (un clic sin arrastre sigue abriendo el proyecto)
+let arrastre = null, movido = false;
+$lienzo.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.target.closest('button')) return;
+  arrastre = { x: e.clientX, y: e.clientY, mx: meta.x, my: meta.y };
+  movido = false;
+});
+addEventListener('pointermove', e => {
+  if (!arrastre) return;
+  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+  if (!movido && Math.hypot(dx, dy) < 5) return;
+  if (!movido) { movido = true; $lienzo.classList.add('arrastrando'); }
+  meta.x = arrastre.mx + dx; meta.y = arrastre.my + dy;
+  vistaZ.x = meta.x; vistaZ.y = meta.y;               // el arrastre sigue la mano sin retraso
+  mover();
+});
+addEventListener('pointerup', () => {
+  if (!arrastre) return;
+  arrastre = null; $lienzo.classList.remove('arrastrando');
+  setTimeout(() => { movido = false; }, 0);
+});
+$lienzo.addEventListener('dblclick', e => {
+  if (e.target.closest('.ficha-mini, .etq')) return;
+  const r = $lienzo.getBoundingClientRect(); zoomEn(2, e.clientX - r.left, e.clientY - r.top);
+});
+document.querySelector('.zoom').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = $lienzo.getBoundingClientRect();
+  if (b.dataset.z === '0') ajustar(); else zoomEn(b.dataset.z === '+' ? 1.4 : 1 / 1.4, r.width / 2, r.height / 2);
+});
+addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea')) return;
+  const r = $lienzo.getBoundingClientRect();
+  if (e.key === '+' || e.key === '=') zoomEn(1.4, r.width / 2, r.height / 2);
+  else if (e.key === '-' || e.key === '_') zoomEn(1 / 1.4, r.width / 2, r.height / 2);
+  else if (e.key === '0') ajustar();
+});
+
+// ====== Gráficas / Aplicados: automático (js/eje.js) + lo elegido a mano (js/eje_manual.js) ======
+function manual() { return window.EJE_MANUAL || (window.EJE_MANUAL = {}); }
+function clave(m) { return m.p.slug + '/' + m.f.origen; }      // por nombre de archivo: no cambia al actualizar
+function ladoDe(m) { return manual()[clave(m)] || (window.EJE || {})[m.f.src] || 'uso'; }
+function ordenando() { return document.body.classList.contains('ordenando'); }
+let relojOrden = null;
+function voltear(m) {
+  manual()[clave(m)] = ladoDe(m) === 'pieza' ? 'uso' : 'pieza';
+  m.d.classList.add('manual');
+  dibujar();
+  ordEstado('Guardando…');
+  clearTimeout(relojOrden);
+  relojOrden = setTimeout(guardarOrden, 700);
+}
+const ordEstado = t => { document.getElementById('ord-estado').textContent = t; };
+async function guardarOrden() {
+  try {
+    const r = await fetch('api/eje', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(manual()) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'error ' + r.status);
+    ordEstado('Guardado ✓');
+  } catch (err) { ordEstado('No se guardó: ' + err.message); }
+}
+// el botón Ordenar solo aparece con el editor local (python3 herramientas/editor.py)
+fetch('api/estado', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j || !j.editor) return;
+  return;   // la separación Gráficas / Aplicados ya no se usa: el eje se ordena solo por categoría
+  document.getElementById('ordenar').hidden = false;
+  const b = document.getElementById('ord-btn');
+  b.addEventListener('click', () => {
+    document.body.classList.toggle('ordenando');
+    b.classList.toggle('on', ordenando());
+    b.textContent = ordenando() ? 'Listo' : 'Ordenar';
+    ordEstado(ordenando() ? 'Clic en una imagen para mostrarla u ocultarla (las atenuadas no se ven)' : '');
+    dibujar();
+  });
+}).catch(() => {});
+
+let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(dibujar, 120); });
+
+// Entrada: las piezas parten juntas en el centro y se despliegan
+minis.forEach(m => { m.d.style.transition = 'none'; poner(m, innerWidth / 2 - 20, innerHeight / 2 - 20, 40, 40); m.d.style.opacity = 0; });
+void $plano.offsetWidth;   // fija el punto de partida antes de animar
+setTimeout(() => {
+  minis.forEach(m => { m.d.style.transition = ''; m.d.style.opacity = ''; });
+  dibujar();
+}, 60);
+</script>
+</body>
+</html>
