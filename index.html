@@ -671,10 +671,11 @@ function iniciarEditor() {
 }
 </script>
 <script>
-// Entrada: se muestra al llegar; se salta si vienes desde la otra vista (#grilla)
+// Entrada: siempre se muestra al llegar (aunque el link traiga #grilla);
+// solo se salta si ya elegiste una vista en esta pestaña
 (function () {
   const e = document.getElementById('entrada');
-  if (location.hash === '#grilla' || sessionStorage.getItem('vista-elegida')) e.classList.add('fuera');
+  if (sessionStorage.getItem('vista-elegida')) e.classList.add('fuera');
   document.getElementById('ir-grilla').addEventListener('click', () => {
     sessionStorage.setItem('vista-elegida', 'grilla'); e.classList.add('fuera');
   });
