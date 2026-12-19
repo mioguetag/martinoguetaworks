@@ -159,10 +159,6 @@
   <button type="button" data-z="+" aria-label="Acercar">+</button>
   <button type="button" class="ajustar" data-z="0">Ajustar</button>
 </div>
-<div class="ordenar" id="ordenar" hidden>
-  <span class="estado" id="ord-estado"></span>
-  <button type="button" id="ord-btn">Ordenar</button>
-</div>
 <div id="velo"></div>
 <aside id="panel" aria-label="Proyecto"></aside>
 
@@ -464,20 +460,6 @@ async function guardarOrden() {
     ordEstado('Guardado ✓');
   } catch (err) { ordEstado('No se guardó: ' + err.message); }
 }
-// el botón Ordenar solo aparece con el editor local (python3 herramientas/editor.py)
-fetch('api/estado', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-  if (!j || !j.editor) return;
-  return;   // la separación Gráficas / Aplicados ya no se usa: el eje se ordena solo por categoría
-  document.getElementById('ordenar').hidden = false;
-  const b = document.getElementById('ord-btn');
-  b.addEventListener('click', () => {
-    document.body.classList.toggle('ordenando');
-    b.classList.toggle('on', ordenando());
-    b.textContent = ordenando() ? 'Listo' : 'Ordenar';
-    ordEstado(ordenando() ? 'Clic en una imagen para mostrarla u ocultarla (las atenuadas no se ven)' : '');
-    dibujar();
-  });
-}).catch(() => {});
 
 let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(dibujar, 120); });
 
